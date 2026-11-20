@@ -4,6 +4,10 @@
 
 ## 未发布
 
+源码模式：
+
+- 源码包自带与主文件同名的 `.bbl` 时，`tex-build` 直接用它、不再运行 BibTeX，和 arXiv 的做法一致。以前源码只用 `\input{main.bbl}` 而没有 `.bib`，或本机缺论文指定的 `.bst` 时，BibTeX 会把 `.bbl` 写空，引用全部变成问号，只能在 overrides 里放 `latexmkrc` 关掉 BibTeX。
+
 ## 0.3.1（2026-11-09）
 
 源码模式：

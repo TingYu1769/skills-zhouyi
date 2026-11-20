@@ -605,6 +605,26 @@ class TexTest(unittest.TestCase):
         self.assertTrue(out.read_bytes().startswith(b"%PDF"))
 
     @unittest.skipUnless(HAS_TEX, "set ZHOUYI_TEXBIN to a TeX Live bin directory")
+    def test_a_shipped_bbl_is_used_as_is_without_running_bibtex(self):
+        bbl = ("\\begin{thebibliography}{1}\n\\bibitem{example2025} A.~Example.\n"
+               "\\newblock {\\em A Fictional Baseline}. Example Press, 2025.\n\\end{thebibliography}\n")
+        # Two shapes seen on arXiv: a style this TeX Live lacks, and \input of the .bbl with no .bib.
+        mains = {"missing style": MAIN.replace("{plain}", "{NoSuchStyle}"),
+                 "bbl input": MAIN.replace("\\bibliographystyle{plain}\n\\bibliography{refs}", "\\input{main.bbl}")}
+        for case, main in mains.items():
+            with self.subTest(case):
+                shutil.rmtree(self.work, ignore_errors=True)
+                files = {"main.tex": main, "sections/intro.tex": INTRO, "main.bbl": bbl}
+                if case == "missing style":
+                    files["refs.bib"] = BIB
+                self.tarball = make_tarball(self.root / "bbl.src.tar.gz", files)
+                zt.prepare(self.tarball, self.work)
+                summary = zt.build(self.work, None, TEXBIN)
+                self.assertTrue(summary["ok"], summary)
+                self.assertEqual(summary["undefined_references"], 0)
+                self.assertEqual((self.work / "build/main.bbl").read_text(), bbl)
+
+    @unittest.skipUnless(HAS_TEX, "set ZHOUYI_TEXBIN to a TeX Live bin directory")
     def test_build_reports_the_failing_file_and_line(self):
         zt.prepare(self.tarball, self.work)
         (self.work / "build/sections/intro.tex").write_text(INTRO + "\\undefinedmacro\n")

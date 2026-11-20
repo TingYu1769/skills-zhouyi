@@ -836,12 +836,17 @@ def compile_once(root: Path, main: str, texbin: Path | None) -> dict:
     # latexmk runs in W/build, so the PDF, log and auxiliary files land there under the main file's
     # name even when the main file sits in a subdirectory such as texFiles/arxiv.tex.
     stem = Path(main).stem
+    shipped_bbl = (root.parent / "src" / f"{stem}.bbl").is_file()
+    if shipped_bbl:
+        # Use the shipped .bbl as arXiv does. BibTeX would rewrite it, and leave it empty when the
+        # package has no .bib (\input{main.bbl}) or this TeX Live lacks the .bst.
+        cmd.insert(-1, "-bibtex-")
     log_path = root / f"{stem}.log"
     # A failed run can leave a truncated .aux; BibTeX then stops before XeLaTeX runs and the old log
     # would be read as this run's result. Start each compile without the old log and auxiliary files.
     for suffix in (".log", ".aux", ".bbl", ".blg", ".fdb_latexmk", ".fls", ".xdv"):
         name = f"{stem}{suffix}"
-        if suffix == ".bbl" and (root.parent / "src" / name).is_file():
+        if suffix == ".bbl" and shipped_bbl:
             continue  # a .bbl shipped in the source package is the bibliography itself
         root.joinpath(name).unlink(missing_ok=True)
     # latexmk can echo non-UTF-8 bytes from the TeX log; decode leniently instead of crashing.
